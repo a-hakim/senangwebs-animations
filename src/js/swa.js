@@ -10,69 +10,224 @@
       mirror: false,
       anchorPlacement: 'top-bottom',
       disabled: false,
+      respectReducedMotion: true,
     },
     activeOverflowAnimations: 0, // Counter for overflow-causing animations
     overflowBodyClass: 'swa-body-overflow-hidden', // CSS class to add to body
+    initClass: 'swa-init', // Class added to <html> to gate initial hiding
 
     init(options = {}) {
+      // Re-initialization: tear down previous observers/timers first
+      if (this._initialized) this.destroy();
+
       this.config = { ...this.config, ...options };
-      this.elements = document.querySelectorAll('[data-swa], [data-swa-group]');
-      // Inject the necessary CSS rule for body overflow
-      this.injectOverflowStyle(); 
-      
+
+      // Respect prefers-reduced-motion unless explicitly overridden
+      if (
+        this.config.respectReducedMotion &&
+        options.disabled === undefined &&
+        typeof global.matchMedia === 'function' &&
+        global.matchMedia('(prefers-reduced-motion: reduce)').matches
+      ) {
+        this.config.disabled = true;
+      }
+
+      this.elements = Array.from(document.querySelectorAll('[data-swa], [data-swa-group]'));
+      this._observers = new Map(); // rootMargin -> IntersectionObserver
+      this._elementObservers = new WeakMap(); // element -> its observer
+      this._styleId = 'swa-overflow-style';
+
+      this.injectOverflowStyle();
+      // Gate CSS hiding behind this class so content stays visible if JS fails
+      document.documentElement.classList.add(this.initClass);
+
       if (this.config.disabled) {
         this.applyDisabledToAll();
       } else {
-        this.setupObserver();
+        this.elements.forEach((el) => this.observeElement(el));
       }
+
+      this._initialized = true;
+      return this;
+    },
+
+    // --- Parsing helpers (0 is a valid value; booleans honor explicit "false") ---
+    parseNumber(value, fallback) {
+      const n = parseFloat(value);
+      return Number.isFinite(n) ? n : fallback;
+    },
+    parseBool(value, fallback) {
+      if (value === '') return true; // bare attribute counts as true
+      if (value === undefined || value === null) return fallback;
+      return value === 'true' || value === true;
     },
 
     // Helper function to check if animation might cause overflow
     isOverflowAnimation(animationName) {
-      // Add animation names that translate horizontally, diagonally, or zoom out
       return animationName && (animationName.includes('left') || animationName.includes('right') || animationName.includes('zoom-out'));
+    },
+
+    // Whether the element should reset/replay (mirror or once:false)
+    isRepeatable(el) {
+      const opts = el.hasAttribute('data-swa-group') ? this.getGroupOptions(el) : this.getElementOptions(el);
+      return opts.mirror || !opts.once;
     },
 
     // Inject CSS rule into the head
     injectOverflowStyle() {
-        const styleId = 'swa-overflow-style';
-        if (document.getElementById(styleId)) return; // Avoid duplicate injection
+      if (document.getElementById(this._styleId)) return; // Avoid duplicate injection
 
-        const css = `body.${this.overflowBodyClass} { overflow-x: hidden !important; }`;
-        const head = document.head || document.getElementsByTagName('head')[0];
-        const style = document.createElement('style');
-        style.id = styleId;
-        style.type = 'text/css';
-        if (style.styleSheet){ 
-          // This is required for IE8 and below.
-          style.styleSheet.cssText = css;
-        } else {
-          style.appendChild(document.createTextNode(css));
-        }
-        head.appendChild(style);
+      const css = `body.${this.overflowBodyClass} { overflow-x: hidden !important; }`;
+      const head = document.head || document.getElementsByTagName('head')[0];
+      const style = document.createElement('style');
+      style.id = this._styleId;
+      style.appendChild(document.createTextNode(css));
+      head.appendChild(style);
     },
 
-    setupObserver() {
-      const observer = new IntersectionObserver((entries) => {
+    // --- Observer lifecycle ---
+    // Map anchorPlacement + offset to an IntersectionObserver rootMargin.
+    // Semantics: trigger when the element anchor has scrolled `offset` px
+    // past the viewport anchor line. Distance is clamped to the viewport.
+    getTriggerDistance(el, offset, anchorPlacement) {
+      const vh = global.innerHeight || document.documentElement.clientHeight || 0;
+      const parts = String(anchorPlacement || 'top-bottom').split('-');
+      const elAnchor = parts[0] || 'top';
+      const viewAnchor = parts[1] || 'bottom';
+
+      let d;
+      if (viewAnchor === 'top') d = vh - offset;
+      else if (viewAnchor === 'center') d = vh / 2 + offset;
+      else d = offset;
+
+      if (elAnchor === 'center' || elAnchor === 'bottom') {
+        const rect = el.getBoundingClientRect ? el.getBoundingClientRect() : { height: 0 };
+        d -= elAnchor === 'center' ? rect.height / 2 : rect.height;
+      }
+
+      return Math.min(Math.max(d, 0), vh);
+    },
+
+    computeRootMargin(el) {
+      const opts = el.hasAttribute('data-swa-group') ? this.getGroupOptions(el) : this.getElementOptions(el);
+      const d = this.getTriggerDistance(el, opts.offset, opts.anchorPlacement);
+      return `0px 0px -${d}px 0px`;
+    },
+
+    createObserver(rootMargin) {
+      return new IntersectionObserver((entries) => {
         entries.forEach((entry) => {
-          const targetElement = entry.target;
+          const el = entry.target;
           if (this.config.disabled) return;
-          
+
           if (entry.isIntersecting) {
-            this.addWillChange(targetElement);
-            requestAnimationFrame(() => {
-              this.animateElement(targetElement);
+            this.addWillChange(el);
+            const raf = requestAnimationFrame(() => {
+              delete el._swaRaf;
+              this.animateElement(el);
             });
-          } else if (this.config.mirror && targetElement.dataset.swaAnimated === 'true') {
-            this.resetElement(targetElement);
+            el._swaRaf = raf;
+            const repeat = this.isRepeatable(el);
+            if (!repeat) {
+              const obs = this._elementObservers.get(el);
+              if (obs) obs.unobserve(el);
+              this._elementObservers.delete(el);
+            }
+          } else if (this.isRepeatable(el) && el.dataset.swaAnimated === 'true') {
+            this.resetElement(el);
           }
         });
       }, {
         threshold: 0,
-        rootMargin: `0px 0px -${this.config.offset}px 0px`,
+        rootMargin,
       });
+    },
 
-      this.elements.forEach((el) => observer.observe(el));
+    observeElement(el) {
+      const rootMargin = this.computeRootMargin(el);
+      let observer = this._observers.get(rootMargin);
+      if (!observer) {
+        observer = this.createObserver(rootMargin);
+        this._observers.set(rootMargin, observer);
+      }
+      observer.observe(el);
+      this._elementObservers.set(el, observer);
+    },
+
+    // Re-scan the DOM for new [data-swa] / [data-swa-group] elements
+    refresh() {
+      this.elements = Array.from(document.querySelectorAll('[data-swa], [data-swa-group]'));
+      if (this.config.disabled) {
+        this.applyDisabledToAll();
+      } else {
+        this.elements.forEach((el) => {
+          if (!this._elementObservers.has(el)) this.observeElement(el);
+        });
+      }
+      return this;
+    },
+
+    // Tear down observers, timers, and injected styles; restore elements
+    destroy() {
+      if (this._observers) {
+        this._observers.forEach((observer) => observer.disconnect());
+        this._observers = new Map();
+      }
+      (this.elements || []).forEach((el) => {
+        this.clearPending(el);
+        if (el.hasAttribute('data-swa-group')) {
+          Array.from(el.children).forEach((child) => {
+            this.clearPending(child);
+            this.clearInlineStyles(child);
+          });
+        }
+        this.clearInlineStyles(el);
+      });
+      document.body.classList.remove(this.overflowBodyClass);
+      this.activeOverflowAnimations = 0;
+      const style = document.getElementById(this._styleId);
+      if (style && style.parentNode) style.parentNode.removeChild(style);
+      document.documentElement.classList.remove(this.initClass);
+      this._elementObservers = new WeakMap();
+      this.elements = [];
+      this._initialized = false;
+    },
+
+    clearInlineStyles(el) {
+      el.style.animationName = '';
+      el.style.animationDelay = '';
+      el.style.animationDuration = '';
+      el.style.animationTimingFunction = '';
+      el.style.animationFillMode = '';
+      el.style.opacity = '';
+      el.style.transform = '';
+      el.style.willChange = '';
+      delete el.dataset.swaAnimated;
+      delete el.dataset.swaCausedOverflow;
+    },
+
+    // Cancel a pending rAF + cleanup timer, and settle overflow accounting
+    clearPending(el) {
+      if (el._swaRaf) {
+        if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(el._swaRaf);
+        delete el._swaRaf;
+      }
+      if (el._swaTimer) {
+        clearTimeout(el._swaTimer);
+        delete el._swaTimer;
+      }
+      this.settleOverflow(el);
+    },
+
+    // Decrement overflow counter if this element contributed to it
+    settleOverflow(el) {
+      if (el.dataset.swaCausedOverflow === 'true') {
+        delete el.dataset.swaCausedOverflow;
+        this.activeOverflowAnimations = Math.max(0, this.activeOverflowAnimations - 1);
+        if (this.activeOverflowAnimations === 0) {
+          document.body.classList.remove(this.overflowBodyClass);
+        }
+      }
     },
 
     animateElement(el) {
@@ -87,24 +242,22 @@
       const groupOptions = this.getGroupOptions(groupEl);
       const groupType = groupEl.getAttribute('data-swa-group-type') || 'simultaneous';
       const groupAnimation = groupEl.getAttribute('data-swa-group');
-      const intervalDuration = parseInt(groupEl.getAttribute('data-swa-group-interval-duration')) || 0;
-      
+      const intervalDuration = this.parseNumber(groupEl.getAttribute('data-swa-group-interval-duration'), 0);
+
       const children = Array.from(groupEl.children);
-      
+
       children.forEach((child, index) => {
         const childDelay = groupType === 'sequence' ? index * intervalDuration : 0;
         const childAnimation = child.getAttribute('data-swa') || groupAnimation;
-        
+
         if (this.config.disabled) {
           this.applyDisabledState(child);
         } else {
-          // Pass group options down, including potential group animation name
           this.applySingleAnimation(child, {
-            ...groupOptions, 
-            animation: childAnimation, 
+            ...groupOptions,
+            animation: childAnimation,
             delay: groupOptions.delay + childDelay,
-            // Store original animation name for overflow check later
-            _originalAnimationName: childAnimation 
+            _originalAnimationName: childAnimation,
           });
         }
       });
@@ -113,6 +266,21 @@
     },
 
     applyDisabledState(el) {
+      this.clearPending(el);
+      el.style.opacity = '1';
+      el.style.transform = 'none';
+      el.style.animationName = 'none';
+      el.style.animationDelay = '';
+      el.style.animationDuration = '';
+      el.style.animationTimingFunction = '';
+      el.style.animationFillMode = '';
+      el.dataset.swaAnimated = 'true';
+      this.removeWillChange(el);
+    },
+
+    // Immediately show the element in its final (post-animation) state
+    revealElement(el) {
+      this.clearPending(el);
       el.style.opacity = '1';
       el.style.transform = 'none';
       el.style.animationName = 'none';
@@ -130,31 +298,41 @@
         return;
       }
 
+      // Settle any pending run (timer/rAF/overflow) before starting a new one
+      this.clearPending(el);
+
       const elOptions = this.getElementOptions(el);
-      // Merge element options with passed options (from group or direct call)
       const finalOptions = { ...elOptions, ...options };
-      // Use the explicitly passed animation name or fallback to element's data-swa
       const animationName = finalOptions.animation || el.dataset.swa;
-      // Use the stored original name if available (for group children), else the final name
       const originalAnimationName = finalOptions._originalAnimationName || animationName;
 
-      if (!animationName) return; // Skip if no animation is defined
+      // No animation defined: reveal immediately so the element is never stuck hidden
+      if (!animationName) {
+        this.revealElement(el);
+        return;
+      }
 
-      const isOverflowing = this.isOverflowAnimation(originalAnimationName);
-
-      if (finalOptions.once && el.dataset.swaAnimated === 'true') {
+      // mirror:true implies repeatable, regardless of once
+      const playsOnce = finalOptions.once && !finalOptions.mirror;
+      if (playsOnce && el.dataset.swaAnimated === 'true') {
         this.removeWillChange(el);
         return;
       }
 
+      // Restart the CSS animation if it already ran (same animationName
+      // assignment would otherwise be a no-op)
+      if (el.dataset.swaAnimated === 'true' || (el.style.animationName && el.style.animationName !== 'none')) {
+        el.style.animationName = 'none';
+        void el.offsetHeight; // force reflow so the animation restarts
+      }
+
       // Manage overflow class
-      if (isOverflowing) {
+      if (this.isOverflowAnimation(originalAnimationName)) {
         if (this.activeOverflowAnimations === 0) {
           document.body.classList.add(this.overflowBodyClass);
         }
         this.activeOverflowAnimations++;
-        // Store flag on element to know if it contributed to overflow count
-        el.dataset.swaCausedOverflow = 'true'; 
+        el.dataset.swaCausedOverflow = 'true';
       }
 
       // Apply animation styles
@@ -162,34 +340,23 @@
       el.style.animationDuration = `${finalOptions.duration}ms`;
       el.style.animationTimingFunction = finalOptions.easing;
       el.style.animationFillMode = 'both';
-      el.style.animationName = animationName; // Use the determined animation name
+      el.style.animationName = animationName;
 
       el.dataset.swaAnimated = 'true';
 
       const totalDuration = finalOptions.duration + finalOptions.delay;
-      setTimeout(() => {
-        if (el.dataset.swaAnimated === 'true') { // Check if still animated
+      el._swaTimer = setTimeout(() => {
+        delete el._swaTimer;
+        if (el.dataset.swaAnimated === 'true') {
           this.removeWillChange(el);
-          // Manage overflow class removal
-          if (el.dataset.swaCausedOverflow === 'true') {
-            this.activeOverflowAnimations--;
-            if (this.activeOverflowAnimations === 0) {
-              document.body.classList.remove(this.overflowBodyClass);
-            }
-            // Clean up the flag
-            delete el.dataset.swaCausedOverflow; 
-          }
+          this.settleOverflow(el);
         }
       }, totalDuration);
     },
 
     resetElement(el) {
-      const options = el.hasAttribute('data-swa-group') ? this.getGroupOptions(el) : this.getElementOptions(el);
-
       const resetTarget = (element) => {
-        // Check if this element caused overflow before resetting its state
-        const causedOverflow = element.dataset.swaCausedOverflow === 'true';
-
+        this.clearPending(element);
         element.style.animationName = 'none';
         element.style.animationDelay = '';
         element.style.animationDuration = '';
@@ -197,23 +364,12 @@
         element.style.animationFillMode = '';
         this.removeWillChange(element);
         element.dataset.swaAnimated = 'false';
-        // Clean up overflow flag if present
-        if (causedOverflow) {
-            delete element.dataset.swaCausedOverflow;
-        }
         element.offsetHeight; // Trigger reflow
-
-        // Manage overflow class removal if this element was causing overflow
-        if (causedOverflow) {
-          this.activeOverflowAnimations--;
-          if (this.activeOverflowAnimations === 0) {
-            document.body.classList.remove(this.overflowBodyClass);
-          }
-        }
       };
 
       if (el.hasAttribute('data-swa-group')) {
-        Array.from(el.children).forEach(child => resetTarget(child));
+        Array.from(el.children).forEach((child) => resetTarget(child));
+        el.dataset.swaAnimated = 'false';
       } else {
         resetTarget(el);
       }
@@ -221,33 +377,33 @@
 
     // --- Helper functions for will-change ---
     addWillChange(el) {
-        const applyWillChange = (element) => {
-            if (!element.style.willChange) {
-                element.style.willChange = 'transform, opacity';
-            }
-        };
-        if (el.hasAttribute('data-swa-group')) {
-            Array.from(el.children).forEach(child => applyWillChange(child));
-        } else {
-            applyWillChange(el);
+      const applyWillChange = (element) => {
+        if (!element.style.willChange) {
+          element.style.willChange = 'transform, opacity';
         }
+      };
+      if (el.hasAttribute('data-swa-group')) {
+        Array.from(el.children).forEach((child) => applyWillChange(child));
+      } else {
+        applyWillChange(el);
+      }
     },
     removeWillChange(el) {
-        const clearWillChange = (element) => {
-            element.style.willChange = '';
-        };
-        if (el.hasAttribute('data-swa-group')) {
-            Array.from(el.children).forEach(child => clearWillChange(child));
-        } else {
-            clearWillChange(el);
-        }
+      const clearWillChange = (element) => {
+        element.style.willChange = '';
+      };
+      if (el.hasAttribute('data-swa-group')) {
+        Array.from(el.children).forEach((child) => clearWillChange(child));
+      } else {
+        clearWillChange(el);
+      }
     },
     // --- End Helper functions ---
 
     applyDisabledToAll() {
       this.elements.forEach((el) => {
         if (el.hasAttribute('data-swa-group')) {
-          Array.from(el.children).forEach(child => this.applyDisabledState(child));
+          Array.from(el.children).forEach((child) => this.applyDisabledState(child));
           el.dataset.swaAnimated = 'true';
         } else {
           this.applyDisabledState(el);
@@ -258,93 +414,91 @@
     getElementOptions(el) {
       return {
         animation: el.dataset.swa,
-        offset: parseInt(el.dataset.swaOffset) || this.config.offset,
-        delay: parseInt(el.dataset.swaDelay) || 0,
-        duration: parseInt(el.dataset.swaDuration) || this.config.duration,
+        offset: this.parseNumber(el.dataset.swaOffset, this.config.offset),
+        delay: this.parseNumber(el.dataset.swaDelay, 0),
+        duration: this.parseNumber(el.dataset.swaDuration, this.config.duration),
         easing: el.dataset.swaEasing || this.config.easing,
-        mirror: el.dataset.swaMirror === 'true' || this.config.mirror,
-        once: el.dataset.swaOnce === 'true' || this.config.once,
+        mirror: this.parseBool(el.dataset.swaMirror, this.config.mirror),
+        once: this.parseBool(el.dataset.swaOnce, this.config.once),
         anchorPlacement: el.dataset.swaAnchorPlacement || this.config.anchorPlacement,
       };
     },
     getGroupOptions(groupEl) {
       return {
-        animation: groupEl.dataset.swaGroup, // Base animation for group
-        offset: parseInt(groupEl.dataset.swaGroupOffset) || this.config.offset,
-        delay: parseInt(groupEl.dataset.swaGroupDelay) || 0,
-        duration: parseInt(groupEl.dataset.swaGroupDuration) || this.config.duration,
+        animation: groupEl.dataset.swaGroup,
+        offset: this.parseNumber(groupEl.dataset.swaGroupOffset, this.config.offset),
+        delay: this.parseNumber(groupEl.dataset.swaGroupDelay, 0),
+        duration: this.parseNumber(groupEl.dataset.swaGroupDuration, this.config.duration),
         easing: groupEl.dataset.swaGroupEasing || this.config.easing,
-        mirror: groupEl.dataset.swaGroupMirror === 'true' || this.config.mirror,
-        once: groupEl.dataset.swaGroupOnce === 'true' || this.config.once,
+        mirror: this.parseBool(groupEl.dataset.swaGroupMirror, this.config.mirror),
+        once: this.parseBool(groupEl.dataset.swaGroupOnce, this.config.once),
         anchorPlacement: groupEl.dataset.swaGroupAnchorPlacement || this.config.anchorPlacement,
       };
     },
 
-    play(selector) {
-      let elements;
-      
+    resolveSelector(selector) {
+      if (selector === undefined || selector === null) return [];
       if (typeof selector === 'string') {
         if (selector.startsWith('#')) {
           const el = document.getElementById(selector.substring(1));
-          elements = el ? [el] : [];
-        } else {
-          elements = document.querySelectorAll(selector);
+          return el ? [el] : [];
         }
-      } else if (selector instanceof NodeList) {
-        elements = selector;
-      } else {
-        elements = [selector];
+        return Array.from(document.querySelectorAll(selector));
       }
-      
-      elements.forEach((el) => {
+      if (selector instanceof NodeList || Array.isArray(selector)) {
+        return Array.from(selector).filter(Boolean);
+      }
+      if (typeof selector.length === 'number') {
+        return Array.from(selector).filter(Boolean); // HTMLCollection etc.
+      }
+      return [selector];
+    },
+
+    play(selector) {
+      this.resolveSelector(selector).forEach((el) => {
         if (el.hasAttribute('data-swa') || el.hasAttribute('data-swa-group')) {
           this.addWillChange(el);
-          requestAnimationFrame(() => {
+          const raf = requestAnimationFrame(() => {
+            delete el._swaRaf;
             const originalDisabled = this.config.disabled;
             this.config.disabled = false;
             this.animateElement(el);
             this.config.disabled = originalDisabled;
           });
+          el._swaRaf = raf;
         }
       });
     },
 
     stop(selector) {
-      let elements;
-      
-      if (typeof selector === 'string') {
-        if (selector.startsWith('#')) {
-          const el = document.getElementById(selector.substring(1));
-          elements = el ? [el] : [];
-        } else {
-          elements = document.querySelectorAll(selector);
-        }
-      } else if (selector instanceof NodeList) {
-        elements = selector;
-      } else {
-        elements = [selector];
-      }
-      
-      elements.forEach((el) => {
+      this.resolveSelector(selector).forEach((el) => {
         if (el.hasAttribute('data-swa') || el.hasAttribute('data-swa-group')) {
           this.resetElement(el);
         }
       });
     },
 
+    // Immediately show elements in their final state (no animation)
     reset(selector) {
-      this.play(selector);
-      this.stop(selector);
+      this.resolveSelector(selector).forEach((el) => {
+        if (!(el.hasAttribute('data-swa') || el.hasAttribute('data-swa-group'))) return;
+        this.resetElement(el);
+        if (el.hasAttribute('data-swa-group')) {
+          Array.from(el.children).forEach((child) => this.revealElement(child));
+        } else {
+          this.revealElement(el);
+        }
+      });
     },
   };
 
-  // Assign SWA to global scope
+  // Always expose the global, plus CommonJS/AMD exports when available
+  /* eslint-disable no-undef */
   global.SWA = SWA;
-
-  // CommonJS and AMD support
   if (typeof module === 'object' && module.exports) {
     module.exports = SWA;
   } else if (typeof define === 'function' && define.amd) {
-    define(function() { return SWA; });
+    define(function () { return SWA; });
   }
+  /* eslint-enable no-undef */
 })(typeof window !== 'undefined' ? window : this);

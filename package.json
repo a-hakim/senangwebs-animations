@@ -1,13 +1,33 @@
 {
   "name": "senangwebs-animations",
-  "version": "1.1.8",
+  "version": "1.2.1",
   "description": "Lightweight library that enables smooth, customizable animations for HTML elements as they enter the viewport during scrolling.",
   "main": "dist/swa.js",
   "style": "dist/swa.css",
+  "module": "dist/swa.js",
+  "unpkg": "dist/swa.min.js",
+  "jsdelivr": "dist/swa.min.js",
+  "exports": {
+    ".": {
+      "import": "./dist/swa.js",
+      "require": "./dist/swa.js",
+      "default": "./dist/swa.js"
+    },
+    "./dist/swa.css": "./dist/swa.css",
+    "./dist/swa.min.css": "./dist/swa.min.css"
+  },
+  "files": [
+    "dist",
+    "LICENSE.md",
+    "README.md"
+  ],
+  "sideEffects": [
+    "*.css"
+  ],
   "scripts": {
-    "build": "webpack --mode production",
-    "dev": "webpack --mode development --watch",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "build": "webpack",
+    "dev": "webpack --watch",
+    "test": "node --test tests/"
   },
   "keywords": [
     "web",
@@ -24,6 +44,7 @@
     "babel-loader": "^9.2.1",
     "css-loader": "^7.1.2",
     "css-minimizer-webpack-plugin": "^7.0.4",
+    "jsdom": "^29.1.1",
     "mini-css-extract-plugin": "^2.9.1",
     "style-loader": "^4.0.0",
     "webpack": "^5.95.0",

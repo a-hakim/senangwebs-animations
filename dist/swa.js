@@ -1,1 +1,599 @@
-!function(t,e){"object"==typeof exports&&"object"==typeof module?module.exports=e():"function"==typeof define&&define.amd?define([],e):"object"==typeof exports?exports.SWA=e():t.SWA=e()}(this,()=>(()=>{var t={748(t,e,a){var n,i,o;function r(t){return r="function"==typeof Symbol&&"symbol"==typeof Symbol.iterator?function(t){return typeof t}:function(t){return t&&"function"==typeof Symbol&&t.constructor===Symbol&&t!==Symbol.prototype?"symbol":typeof t},r(t)}function s(t,e){var a=Object.keys(t);if(Object.getOwnPropertySymbols){var n=Object.getOwnPropertySymbols(t);e&&(n=n.filter(function(e){return Object.getOwnPropertyDescriptor(t,e).enumerable})),a.push.apply(a,n)}return a}function l(t){for(var e=1;e<arguments.length;e++){var a=null!=arguments[e]?arguments[e]:{};e%2?s(Object(a),!0).forEach(function(e){c(t,e,a[e])}):Object.getOwnPropertyDescriptors?Object.defineProperties(t,Object.getOwnPropertyDescriptors(a)):s(Object(a)).forEach(function(e){Object.defineProperty(t,e,Object.getOwnPropertyDescriptor(a,e))})}return t}function c(t,e,a){return(e=function(t){var e=function(t){if("object"!=r(t)||!t)return t;var e=t[Symbol.toPrimitive];if(void 0!==e){var a=e.call(t,"string");if("object"!=r(a))return a;throw new TypeError("@@toPrimitive must return a primitive value.")}return String(t)}(t);return"symbol"==r(e)?e:e+""}(e))in t?Object.defineProperty(t,e,{value:a,enumerable:!0,configurable:!0,writable:!0}):t[e]=a,t}t=a.nmd(t),i="undefined"!=typeof window?window:this,o={config:{offset:120,duration:600,easing:"ease-out",once:!0,mirror:!1,anchorPlacement:"top-bottom",disabled:!1},activeOverflowAnimations:0,overflowBodyClass:"swa-body-overflow-hidden",init:function(){var t=arguments.length>0&&void 0!==arguments[0]?arguments[0]:{};this.config=l(l({},this.config),t),this.elements=document.querySelectorAll("[data-swa], [data-swa-group]"),this.injectOverflowStyle(),this.config.disabled?this.applyDisabledToAll():this.setupObserver()},isOverflowAnimation:function(t){return t&&(t.includes("left")||t.includes("right")||t.includes("zoom-out"))},injectOverflowStyle:function(){var t="swa-overflow-style";if(!document.getElementById(t)){var e="body.".concat(this.overflowBodyClass," { overflow-x: hidden !important; }"),a=document.head||document.getElementsByTagName("head")[0],n=document.createElement("style");n.id=t,n.type="text/css",n.styleSheet?n.styleSheet.cssText=e:n.appendChild(document.createTextNode(e)),a.appendChild(n)}},setupObserver:function(){var t=this,e=new IntersectionObserver(function(e){e.forEach(function(e){var a=e.target;t.config.disabled||(e.isIntersecting?(t.addWillChange(a),requestAnimationFrame(function(){t.animateElement(a)})):t.config.mirror&&"true"===a.dataset.swaAnimated&&t.resetElement(a))})},{threshold:0,rootMargin:"0px 0px -".concat(this.config.offset,"px 0px")});this.elements.forEach(function(t){return e.observe(t)})},animateElement:function(t){t.hasAttribute("data-swa-group")?this.animateGroup(t):this.applySingleAnimation(t)},animateGroup:function(t){var e=this,a=this.getGroupOptions(t),n=t.getAttribute("data-swa-group-type")||"simultaneous",i=t.getAttribute("data-swa-group"),o=parseInt(t.getAttribute("data-swa-group-interval-duration"))||0;Array.from(t.children).forEach(function(t,r){var s="sequence"===n?r*o:0,c=t.getAttribute("data-swa")||i;e.config.disabled?e.applyDisabledState(t):e.applySingleAnimation(t,l(l({},a),{},{animation:c,delay:a.delay+s,_originalAnimationName:c}))}),t.dataset.swaAnimated="true"},applyDisabledState:function(t){t.style.opacity="1",t.style.transform="none",t.style.animationName="none",t.style.animationDelay="",t.style.animationDuration="",t.style.animationTimingFunction="",t.style.animationFillMode="",t.dataset.swaAnimated="true",this.removeWillChange(t)},applySingleAnimation:function(t){var e=this,a=arguments.length>1&&void 0!==arguments[1]?arguments[1]:{};if(this.config.disabled)this.applyDisabledState(t);else{var n=l(l({},this.getElementOptions(t)),a),i=n.animation||t.dataset.swa,o=n._originalAnimationName||i;if(i){var r=this.isOverflowAnimation(o);if(n.once&&"true"===t.dataset.swaAnimated)this.removeWillChange(t);else{r&&(0===this.activeOverflowAnimations&&document.body.classList.add(this.overflowBodyClass),this.activeOverflowAnimations++,t.dataset.swaCausedOverflow="true"),t.style.animationDelay="".concat(n.delay,"ms"),t.style.animationDuration="".concat(n.duration,"ms"),t.style.animationTimingFunction=n.easing,t.style.animationFillMode="both",t.style.animationName=i,t.dataset.swaAnimated="true";var s=n.duration+n.delay;setTimeout(function(){"true"===t.dataset.swaAnimated&&(e.removeWillChange(t),"true"===t.dataset.swaCausedOverflow&&(e.activeOverflowAnimations--,0===e.activeOverflowAnimations&&document.body.classList.remove(e.overflowBodyClass),delete t.dataset.swaCausedOverflow))},s)}}}},resetElement:function(t){var e=this,a=(t.hasAttribute("data-swa-group")?this.getGroupOptions(t):this.getElementOptions(t),function(t){var a="true"===t.dataset.swaCausedOverflow;t.style.animationName="none",t.style.animationDelay="",t.style.animationDuration="",t.style.animationTimingFunction="",t.style.animationFillMode="",e.removeWillChange(t),t.dataset.swaAnimated="false",a&&delete t.dataset.swaCausedOverflow,t.offsetHeight,a&&(e.activeOverflowAnimations--,0===e.activeOverflowAnimations&&document.body.classList.remove(e.overflowBodyClass))});t.hasAttribute("data-swa-group")?Array.from(t.children).forEach(function(t){return a(t)}):a(t)},addWillChange:function(t){var e=function(t){t.style.willChange||(t.style.willChange="transform, opacity")};t.hasAttribute("data-swa-group")?Array.from(t.children).forEach(function(t){return e(t)}):e(t)},removeWillChange:function(t){var e=function(t){t.style.willChange=""};t.hasAttribute("data-swa-group")?Array.from(t.children).forEach(function(t){return e(t)}):e(t)},applyDisabledToAll:function(){var t=this;this.elements.forEach(function(e){e.hasAttribute("data-swa-group")?(Array.from(e.children).forEach(function(e){return t.applyDisabledState(e)}),e.dataset.swaAnimated="true"):t.applyDisabledState(e)})},getElementOptions:function(t){return{animation:t.dataset.swa,offset:parseInt(t.dataset.swaOffset)||this.config.offset,delay:parseInt(t.dataset.swaDelay)||0,duration:parseInt(t.dataset.swaDuration)||this.config.duration,easing:t.dataset.swaEasing||this.config.easing,mirror:"true"===t.dataset.swaMirror||this.config.mirror,once:"true"===t.dataset.swaOnce||this.config.once,anchorPlacement:t.dataset.swaAnchorPlacement||this.config.anchorPlacement}},getGroupOptions:function(t){return{animation:t.dataset.swaGroup,offset:parseInt(t.dataset.swaGroupOffset)||this.config.offset,delay:parseInt(t.dataset.swaGroupDelay)||0,duration:parseInt(t.dataset.swaGroupDuration)||this.config.duration,easing:t.dataset.swaGroupEasing||this.config.easing,mirror:"true"===t.dataset.swaGroupMirror||this.config.mirror,once:"true"===t.dataset.swaGroupOnce||this.config.once,anchorPlacement:t.dataset.swaGroupAnchorPlacement||this.config.anchorPlacement}},play:function(t){var e,a=this;if("string"==typeof t)if(t.startsWith("#")){var n=document.getElementById(t.substring(1));e=n?[n]:[]}else e=document.querySelectorAll(t);else e=t instanceof NodeList?t:[t];e.forEach(function(t){(t.hasAttribute("data-swa")||t.hasAttribute("data-swa-group"))&&(a.addWillChange(t),requestAnimationFrame(function(){var e=a.config.disabled;a.config.disabled=!1,a.animateElement(t),a.config.disabled=e}))})},stop:function(t){var e,a=this;if("string"==typeof t)if(t.startsWith("#")){var n=document.getElementById(t.substring(1));e=n?[n]:[]}else e=document.querySelectorAll(t);else e=t instanceof NodeList?t:[t];e.forEach(function(t){(t.hasAttribute("data-swa")||t.hasAttribute("data-swa-group"))&&a.resetElement(t)})},reset:function(t){this.play(t),this.stop(t)}},i.SWA=o,"object"===r(t)&&t.exports?t.exports=o:void 0===(n=function(){return o}.call(e,a,e,t))||(t.exports=n)},992(){}},e={};function a(n){var i=e[n];if(void 0!==i)return i.exports;var o=e[n]={id:n,loaded:!1,exports:{}};return t[n].call(o.exports,o,o.exports,a),o.loaded=!0,o.exports}return a.nmd=t=>(t.paths=[],t.children||(t.children=[]),t),a(992),a(748)})());
+/*! senangwebs-animations v1.2.1 | MIT License | https://github.com/a-hakim/senangwebs-animations */
+(function webpackUniversalModuleDefinition(root, factory) {
+	if(typeof exports === 'object' && typeof module === 'object')
+		module.exports = factory();
+	else if(typeof define === 'function' && define.amd)
+		define([], factory);
+	else if(typeof exports === 'object')
+		exports["SWA"] = factory();
+	else
+		root["SWA"] = factory();
+})(this, () => {
+return /******/ (() => { // webpackBootstrap
+/******/ 	var __webpack_modules__ = ({
+
+/***/ "./src/js/swa.js"
+/*!***********************!*\
+  !*** ./src/js/swa.js ***!
+  \***********************/
+(module, exports, __webpack_require__) {
+
+/* module decorator */ module = __webpack_require__.nmd(module);
+var __WEBPACK_AMD_DEFINE_RESULT__;function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == typeof Symbol && "symbol" == typeof Symbol.iterator ? function (o) { return typeof o; } : function (o) { return o && "function" == typeof Symbol && o.constructor === Symbol && o !== Symbol.prototype ? "symbol" : typeof o; }, _typeof(o); }
+function ownKeys(e, r) { var t = Object.keys(e); if (Object.getOwnPropertySymbols) { var o = Object.getOwnPropertySymbols(e); r && (o = o.filter(function (r) { return Object.getOwnPropertyDescriptor(e, r).enumerable; })), t.push.apply(t, o); } return t; }
+function _objectSpread(e) { for (var r = 1; r < arguments.length; r++) { var t = null != arguments[r] ? arguments[r] : {}; r % 2 ? ownKeys(Object(t), !0).forEach(function (r) { _defineProperty(e, r, t[r]); }) : Object.getOwnPropertyDescriptors ? Object.defineProperties(e, Object.getOwnPropertyDescriptors(t)) : ownKeys(Object(t)).forEach(function (r) { Object.defineProperty(e, r, Object.getOwnPropertyDescriptor(t, r)); }); } return e; }
+function _defineProperty(e, r, t) { return (r = _toPropertyKey(r)) in e ? Object.defineProperty(e, r, { value: t, enumerable: !0, configurable: !0, writable: !0 }) : e[r] = t, e; }
+function _toPropertyKey(t) { var i = _toPrimitive(t, "string"); return "symbol" == _typeof(i) ? i : i + ""; }
+function _toPrimitive(t, r) { if ("object" != _typeof(t) || !t) return t; var e = t[Symbol.toPrimitive]; if (void 0 !== e) { var i = e.call(t, r || "default"); if ("object" != _typeof(i)) return i; throw new TypeError("@@toPrimitive must return a primitive value."); } return ("string" === r ? String : Number)(t); }
+// SenangWebs Animations (swa.js)
+
+(function (global) {
+  var SWA = {
+    config: {
+      offset: 120,
+      duration: 600,
+      easing: 'ease-out',
+      once: true,
+      mirror: false,
+      anchorPlacement: 'top-bottom',
+      disabled: false,
+      respectReducedMotion: true
+    },
+    activeOverflowAnimations: 0,
+    // Counter for overflow-causing animations
+    overflowBodyClass: 'swa-body-overflow-hidden',
+    // CSS class to add to body
+    initClass: 'swa-init',
+    // Class added to <html> to gate initial hiding
+    init: function init() {
+      var _this = this;
+      var options = arguments.length > 0 && arguments[0] !== undefined ? arguments[0] : {};
+      // Re-initialization: tear down previous observers/timers first
+      if (this._initialized) this.destroy();
+      this.config = _objectSpread(_objectSpread({}, this.config), options);
+
+      // Respect prefers-reduced-motion unless explicitly overridden
+      if (this.config.respectReducedMotion && options.disabled === undefined && typeof global.matchMedia === 'function' && global.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        this.config.disabled = true;
+      }
+      this.elements = Array.from(document.querySelectorAll('[data-swa], [data-swa-group]'));
+      this._observers = new Map(); // rootMargin -> IntersectionObserver
+      this._elementObservers = new WeakMap(); // element -> its observer
+      this._styleId = 'swa-overflow-style';
+      this.injectOverflowStyle();
+      // Gate CSS hiding behind this class so content stays visible if JS fails
+      document.documentElement.classList.add(this.initClass);
+      if (this.config.disabled) {
+        this.applyDisabledToAll();
+      } else {
+        this.elements.forEach(function (el) {
+          return _this.observeElement(el);
+        });
+      }
+      this._initialized = true;
+      return this;
+    },
+    // --- Parsing helpers (0 is a valid value; booleans honor explicit "false") ---
+    parseNumber: function parseNumber(value, fallback) {
+      var n = parseFloat(value);
+      return Number.isFinite(n) ? n : fallback;
+    },
+    parseBool: function parseBool(value, fallback) {
+      if (value === '') return true; // bare attribute counts as true
+      if (value === undefined || value === null) return fallback;
+      return value === 'true' || value === true;
+    },
+    // Helper function to check if animation might cause overflow
+    isOverflowAnimation: function isOverflowAnimation(animationName) {
+      return animationName && (animationName.includes('left') || animationName.includes('right') || animationName.includes('zoom-out'));
+    },
+    // Whether the element should reset/replay (mirror or once:false)
+    isRepeatable: function isRepeatable(el) {
+      var opts = el.hasAttribute('data-swa-group') ? this.getGroupOptions(el) : this.getElementOptions(el);
+      return opts.mirror || !opts.once;
+    },
+    // Inject CSS rule into the head
+    injectOverflowStyle: function injectOverflowStyle() {
+      if (document.getElementById(this._styleId)) return; // Avoid duplicate injection
+
+      var css = "body.".concat(this.overflowBodyClass, " { overflow-x: hidden !important; }");
+      var head = document.head || document.getElementsByTagName('head')[0];
+      var style = document.createElement('style');
+      style.id = this._styleId;
+      style.appendChild(document.createTextNode(css));
+      head.appendChild(style);
+    },
+    // --- Observer lifecycle ---
+    // Map anchorPlacement + offset to an IntersectionObserver rootMargin.
+    // Semantics: trigger when the element anchor has scrolled `offset` px
+    // past the viewport anchor line. Distance is clamped to the viewport.
+    getTriggerDistance: function getTriggerDistance(el, offset, anchorPlacement) {
+      var vh = global.innerHeight || document.documentElement.clientHeight || 0;
+      var parts = String(anchorPlacement || 'top-bottom').split('-');
+      var elAnchor = parts[0] || 'top';
+      var viewAnchor = parts[1] || 'bottom';
+      var d;
+      if (viewAnchor === 'top') d = vh - offset;else if (viewAnchor === 'center') d = vh / 2 + offset;else d = offset;
+      if (elAnchor === 'center' || elAnchor === 'bottom') {
+        var rect = el.getBoundingClientRect ? el.getBoundingClientRect() : {
+          height: 0
+        };
+        d -= elAnchor === 'center' ? rect.height / 2 : rect.height;
+      }
+      return Math.min(Math.max(d, 0), vh);
+    },
+    computeRootMargin: function computeRootMargin(el) {
+      var opts = el.hasAttribute('data-swa-group') ? this.getGroupOptions(el) : this.getElementOptions(el);
+      var d = this.getTriggerDistance(el, opts.offset, opts.anchorPlacement);
+      return "0px 0px -".concat(d, "px 0px");
+    },
+    createObserver: function createObserver(rootMargin) {
+      var _this2 = this;
+      return new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          var el = entry.target;
+          if (_this2.config.disabled) return;
+          if (entry.isIntersecting) {
+            _this2.addWillChange(el);
+            var raf = requestAnimationFrame(function () {
+              delete el._swaRaf;
+              _this2.animateElement(el);
+            });
+            el._swaRaf = raf;
+            var repeat = _this2.isRepeatable(el);
+            if (!repeat) {
+              var obs = _this2._elementObservers.get(el);
+              if (obs) obs.unobserve(el);
+              _this2._elementObservers["delete"](el);
+            }
+          } else if (_this2.isRepeatable(el) && el.dataset.swaAnimated === 'true') {
+            _this2.resetElement(el);
+          }
+        });
+      }, {
+        threshold: 0,
+        rootMargin: rootMargin
+      });
+    },
+    observeElement: function observeElement(el) {
+      var rootMargin = this.computeRootMargin(el);
+      var observer = this._observers.get(rootMargin);
+      if (!observer) {
+        observer = this.createObserver(rootMargin);
+        this._observers.set(rootMargin, observer);
+      }
+      observer.observe(el);
+      this._elementObservers.set(el, observer);
+    },
+    // Re-scan the DOM for new [data-swa] / [data-swa-group] elements
+    refresh: function refresh() {
+      var _this3 = this;
+      this.elements = Array.from(document.querySelectorAll('[data-swa], [data-swa-group]'));
+      if (this.config.disabled) {
+        this.applyDisabledToAll();
+      } else {
+        this.elements.forEach(function (el) {
+          if (!_this3._elementObservers.has(el)) _this3.observeElement(el);
+        });
+      }
+      return this;
+    },
+    // Tear down observers, timers, and injected styles; restore elements
+    destroy: function destroy() {
+      var _this4 = this;
+      if (this._observers) {
+        this._observers.forEach(function (observer) {
+          return observer.disconnect();
+        });
+        this._observers = new Map();
+      }
+      (this.elements || []).forEach(function (el) {
+        _this4.clearPending(el);
+        if (el.hasAttribute('data-swa-group')) {
+          Array.from(el.children).forEach(function (child) {
+            _this4.clearPending(child);
+            _this4.clearInlineStyles(child);
+          });
+        }
+        _this4.clearInlineStyles(el);
+      });
+      document.body.classList.remove(this.overflowBodyClass);
+      this.activeOverflowAnimations = 0;
+      var style = document.getElementById(this._styleId);
+      if (style && style.parentNode) style.parentNode.removeChild(style);
+      document.documentElement.classList.remove(this.initClass);
+      this._elementObservers = new WeakMap();
+      this.elements = [];
+      this._initialized = false;
+    },
+    clearInlineStyles: function clearInlineStyles(el) {
+      el.style.animationName = '';
+      el.style.animationDelay = '';
+      el.style.animationDuration = '';
+      el.style.animationTimingFunction = '';
+      el.style.animationFillMode = '';
+      el.style.opacity = '';
+      el.style.transform = '';
+      el.style.willChange = '';
+      delete el.dataset.swaAnimated;
+      delete el.dataset.swaCausedOverflow;
+    },
+    // Cancel a pending rAF + cleanup timer, and settle overflow accounting
+    clearPending: function clearPending(el) {
+      if (el._swaRaf) {
+        if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(el._swaRaf);
+        delete el._swaRaf;
+      }
+      if (el._swaTimer) {
+        clearTimeout(el._swaTimer);
+        delete el._swaTimer;
+      }
+      this.settleOverflow(el);
+    },
+    // Decrement overflow counter if this element contributed to it
+    settleOverflow: function settleOverflow(el) {
+      if (el.dataset.swaCausedOverflow === 'true') {
+        delete el.dataset.swaCausedOverflow;
+        this.activeOverflowAnimations = Math.max(0, this.activeOverflowAnimations - 1);
+        if (this.activeOverflowAnimations === 0) {
+          document.body.classList.remove(this.overflowBodyClass);
+        }
+      }
+    },
+    animateElement: function animateElement(el) {
+      if (el.hasAttribute('data-swa-group')) {
+        this.animateGroup(el);
+      } else {
+        this.applySingleAnimation(el);
+      }
+    },
+    animateGroup: function animateGroup(groupEl) {
+      var _this5 = this;
+      var groupOptions = this.getGroupOptions(groupEl);
+      var groupType = groupEl.getAttribute('data-swa-group-type') || 'simultaneous';
+      var groupAnimation = groupEl.getAttribute('data-swa-group');
+      var intervalDuration = this.parseNumber(groupEl.getAttribute('data-swa-group-interval-duration'), 0);
+      var children = Array.from(groupEl.children);
+      children.forEach(function (child, index) {
+        var childDelay = groupType === 'sequence' ? index * intervalDuration : 0;
+        var childAnimation = child.getAttribute('data-swa') || groupAnimation;
+        if (_this5.config.disabled) {
+          _this5.applyDisabledState(child);
+        } else {
+          _this5.applySingleAnimation(child, _objectSpread(_objectSpread({}, groupOptions), {}, {
+            animation: childAnimation,
+            delay: groupOptions.delay + childDelay,
+            _originalAnimationName: childAnimation
+          }));
+        }
+      });
+      groupEl.dataset.swaAnimated = 'true';
+    },
+    applyDisabledState: function applyDisabledState(el) {
+      this.clearPending(el);
+      el.style.opacity = '1';
+      el.style.transform = 'none';
+      el.style.animationName = 'none';
+      el.style.animationDelay = '';
+      el.style.animationDuration = '';
+      el.style.animationTimingFunction = '';
+      el.style.animationFillMode = '';
+      el.dataset.swaAnimated = 'true';
+      this.removeWillChange(el);
+    },
+    // Immediately show the element in its final (post-animation) state
+    revealElement: function revealElement(el) {
+      this.clearPending(el);
+      el.style.opacity = '1';
+      el.style.transform = 'none';
+      el.style.animationName = 'none';
+      el.style.animationDelay = '';
+      el.style.animationDuration = '';
+      el.style.animationTimingFunction = '';
+      el.style.animationFillMode = '';
+      el.dataset.swaAnimated = 'true';
+      this.removeWillChange(el);
+    },
+    applySingleAnimation: function applySingleAnimation(el) {
+      var _this6 = this;
+      var options = arguments.length > 1 && arguments[1] !== undefined ? arguments[1] : {};
+      if (this.config.disabled) {
+        this.applyDisabledState(el);
+        return;
+      }
+
+      // Settle any pending run (timer/rAF/overflow) before starting a new one
+      this.clearPending(el);
+      var elOptions = this.getElementOptions(el);
+      var finalOptions = _objectSpread(_objectSpread({}, elOptions), options);
+      var animationName = finalOptions.animation || el.dataset.swa;
+      var originalAnimationName = finalOptions._originalAnimationName || animationName;
+
+      // No animation defined: reveal immediately so the element is never stuck hidden
+      if (!animationName) {
+        this.revealElement(el);
+        return;
+      }
+
+      // mirror:true implies repeatable, regardless of once
+      var playsOnce = finalOptions.once && !finalOptions.mirror;
+      if (playsOnce && el.dataset.swaAnimated === 'true') {
+        this.removeWillChange(el);
+        return;
+      }
+
+      // Restart the CSS animation if it already ran (same animationName
+      // assignment would otherwise be a no-op)
+      if (el.dataset.swaAnimated === 'true' || el.style.animationName && el.style.animationName !== 'none') {
+        el.style.animationName = 'none';
+        void el.offsetHeight; // force reflow so the animation restarts
+      }
+
+      // Manage overflow class
+      if (this.isOverflowAnimation(originalAnimationName)) {
+        if (this.activeOverflowAnimations === 0) {
+          document.body.classList.add(this.overflowBodyClass);
+        }
+        this.activeOverflowAnimations++;
+        el.dataset.swaCausedOverflow = 'true';
+      }
+
+      // Apply animation styles
+      el.style.animationDelay = "".concat(finalOptions.delay, "ms");
+      el.style.animationDuration = "".concat(finalOptions.duration, "ms");
+      el.style.animationTimingFunction = finalOptions.easing;
+      el.style.animationFillMode = 'both';
+      el.style.animationName = animationName;
+      el.dataset.swaAnimated = 'true';
+      var totalDuration = finalOptions.duration + finalOptions.delay;
+      el._swaTimer = setTimeout(function () {
+        delete el._swaTimer;
+        if (el.dataset.swaAnimated === 'true') {
+          _this6.removeWillChange(el);
+          _this6.settleOverflow(el);
+        }
+      }, totalDuration);
+    },
+    resetElement: function resetElement(el) {
+      var _this7 = this;
+      var resetTarget = function resetTarget(element) {
+        _this7.clearPending(element);
+        element.style.animationName = 'none';
+        element.style.animationDelay = '';
+        element.style.animationDuration = '';
+        element.style.animationTimingFunction = '';
+        element.style.animationFillMode = '';
+        _this7.removeWillChange(element);
+        element.dataset.swaAnimated = 'false';
+        element.offsetHeight; // Trigger reflow
+      };
+      if (el.hasAttribute('data-swa-group')) {
+        Array.from(el.children).forEach(function (child) {
+          return resetTarget(child);
+        });
+        el.dataset.swaAnimated = 'false';
+      } else {
+        resetTarget(el);
+      }
+    },
+    // --- Helper functions for will-change ---
+    addWillChange: function addWillChange(el) {
+      var applyWillChange = function applyWillChange(element) {
+        if (!element.style.willChange) {
+          element.style.willChange = 'transform, opacity';
+        }
+      };
+      if (el.hasAttribute('data-swa-group')) {
+        Array.from(el.children).forEach(function (child) {
+          return applyWillChange(child);
+        });
+      } else {
+        applyWillChange(el);
+      }
+    },
+    removeWillChange: function removeWillChange(el) {
+      var clearWillChange = function clearWillChange(element) {
+        element.style.willChange = '';
+      };
+      if (el.hasAttribute('data-swa-group')) {
+        Array.from(el.children).forEach(function (child) {
+          return clearWillChange(child);
+        });
+      } else {
+        clearWillChange(el);
+      }
+    },
+    // --- End Helper functions ---
+    applyDisabledToAll: function applyDisabledToAll() {
+      var _this8 = this;
+      this.elements.forEach(function (el) {
+        if (el.hasAttribute('data-swa-group')) {
+          Array.from(el.children).forEach(function (child) {
+            return _this8.applyDisabledState(child);
+          });
+          el.dataset.swaAnimated = 'true';
+        } else {
+          _this8.applyDisabledState(el);
+        }
+      });
+    },
+    getElementOptions: function getElementOptions(el) {
+      return {
+        animation: el.dataset.swa,
+        offset: this.parseNumber(el.dataset.swaOffset, this.config.offset),
+        delay: this.parseNumber(el.dataset.swaDelay, 0),
+        duration: this.parseNumber(el.dataset.swaDuration, this.config.duration),
+        easing: el.dataset.swaEasing || this.config.easing,
+        mirror: this.parseBool(el.dataset.swaMirror, this.config.mirror),
+        once: this.parseBool(el.dataset.swaOnce, this.config.once),
+        anchorPlacement: el.dataset.swaAnchorPlacement || this.config.anchorPlacement
+      };
+    },
+    getGroupOptions: function getGroupOptions(groupEl) {
+      return {
+        animation: groupEl.dataset.swaGroup,
+        offset: this.parseNumber(groupEl.dataset.swaGroupOffset, this.config.offset),
+        delay: this.parseNumber(groupEl.dataset.swaGroupDelay, 0),
+        duration: this.parseNumber(groupEl.dataset.swaGroupDuration, this.config.duration),
+        easing: groupEl.dataset.swaGroupEasing || this.config.easing,
+        mirror: this.parseBool(groupEl.dataset.swaGroupMirror, this.config.mirror),
+        once: this.parseBool(groupEl.dataset.swaGroupOnce, this.config.once),
+        anchorPlacement: groupEl.dataset.swaGroupAnchorPlacement || this.config.anchorPlacement
+      };
+    },
+    resolveSelector: function resolveSelector(selector) {
+      if (selector === undefined || selector === null) return [];
+      if (typeof selector === 'string') {
+        if (selector.startsWith('#')) {
+          var el = document.getElementById(selector.substring(1));
+          return el ? [el] : [];
+        }
+        return Array.from(document.querySelectorAll(selector));
+      }
+      if (selector instanceof NodeList || Array.isArray(selector)) {
+        return Array.from(selector).filter(Boolean);
+      }
+      if (typeof selector.length === 'number') {
+        return Array.from(selector).filter(Boolean); // HTMLCollection etc.
+      }
+      return [selector];
+    },
+    play: function play(selector) {
+      var _this9 = this;
+      this.resolveSelector(selector).forEach(function (el) {
+        if (el.hasAttribute('data-swa') || el.hasAttribute('data-swa-group')) {
+          _this9.addWillChange(el);
+          var raf = requestAnimationFrame(function () {
+            delete el._swaRaf;
+            var originalDisabled = _this9.config.disabled;
+            _this9.config.disabled = false;
+            _this9.animateElement(el);
+            _this9.config.disabled = originalDisabled;
+          });
+          el._swaRaf = raf;
+        }
+      });
+    },
+    stop: function stop(selector) {
+      var _this0 = this;
+      this.resolveSelector(selector).forEach(function (el) {
+        if (el.hasAttribute('data-swa') || el.hasAttribute('data-swa-group')) {
+          _this0.resetElement(el);
+        }
+      });
+    },
+    // Immediately show elements in their final state (no animation)
+    reset: function reset(selector) {
+      var _this1 = this;
+      this.resolveSelector(selector).forEach(function (el) {
+        if (!(el.hasAttribute('data-swa') || el.hasAttribute('data-swa-group'))) return;
+        _this1.resetElement(el);
+        if (el.hasAttribute('data-swa-group')) {
+          Array.from(el.children).forEach(function (child) {
+            return _this1.revealElement(child);
+          });
+        } else {
+          _this1.revealElement(el);
+        }
+      });
+    }
+  };
+
+  // Always expose the global, plus CommonJS/AMD exports when available
+  /* eslint-disable no-undef */
+  global.SWA = SWA;
+  if (( false ? 0 : _typeof(module)) === 'object' && module.exports) {
+    module.exports = SWA;
+  } else if (true) {
+    !(__WEBPACK_AMD_DEFINE_RESULT__ = (function () {
+      return SWA;
+    }).call(exports, __webpack_require__, exports, module),
+		__WEBPACK_AMD_DEFINE_RESULT__ !== undefined && (module.exports = __WEBPACK_AMD_DEFINE_RESULT__));
+  }
+  /* eslint-enable no-undef */
+})(typeof window !== 'undefined' ? window : this);
+
+/***/ },
+
+/***/ "./src/css/swa.css"
+/*!*************************!*\
+  !*** ./src/css/swa.css ***!
+  \*************************/
+(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+// extracted by mini-css-extract-plugin
+
+
+/***/ }
+
+/******/ 	});
+/************************************************************************/
+/******/ 	// The module cache
+/******/ 	var __webpack_module_cache__ = {};
+/******/ 	
+/******/ 	// The require function
+/******/ 	function __webpack_require__(moduleId) {
+/******/ 		// Check if module is in cache
+/******/ 		var cachedModule = __webpack_module_cache__[moduleId];
+/******/ 		if (cachedModule !== undefined) {
+/******/ 			return cachedModule.exports;
+/******/ 		}
+/******/ 		// Create a new module (and put it into the cache)
+/******/ 		var module = __webpack_module_cache__[moduleId] = {
+/******/ 			id: moduleId,
+/******/ 			loaded: false,
+/******/ 			exports: {}
+/******/ 		};
+/******/ 	
+/******/ 		// Execute the module function
+/******/ 		if (!(moduleId in __webpack_modules__)) {
+/******/ 			delete __webpack_module_cache__[moduleId];
+/******/ 			var e = new Error("Cannot find module '" + moduleId + "'");
+/******/ 			e.code = 'MODULE_NOT_FOUND';
+/******/ 			throw e;
+/******/ 		}
+/******/ 		__webpack_modules__[moduleId].call(module.exports, module, module.exports, __webpack_require__);
+/******/ 	
+/******/ 		// Flag the module as loaded
+/******/ 		module.loaded = true;
+/******/ 	
+/******/ 		// Return the exports of the module
+/******/ 		return module.exports;
+/******/ 	}
+/******/ 	
+/************************************************************************/
+/******/ 	/* webpack/runtime/make namespace object */
+/******/ 	(() => {
+/******/ 		// define __esModule on exports
+/******/ 		__webpack_require__.r = (exports) => {
+/******/ 			if(typeof Symbol !== 'undefined' && Symbol.toStringTag) {
+/******/ 				Object.defineProperty(exports, Symbol.toStringTag, { value: 'Module' });
+/******/ 			}
+/******/ 			Object.defineProperty(exports, '__esModule', { value: true });
+/******/ 		};
+/******/ 	})();
+/******/ 	
+/******/ 	/* webpack/runtime/node module decorator */
+/******/ 	(() => {
+/******/ 		__webpack_require__.nmd = (module) => {
+/******/ 			module.paths = [];
+/******/ 			if (!module.children) module.children = [];
+/******/ 			return module;
+/******/ 		};
+/******/ 	})();
+/******/ 	
+/************************************************************************/
+/******/ 	
+/******/ 	// startup
+/******/ 	// Load entry module and return exports
+/******/ 	__webpack_require__("./src/css/swa.css");
+/******/ 	// This entry module is referenced by other modules so it can't be inlined
+/******/ 	var __webpack_exports__ = __webpack_require__("./src/js/swa.js");
+/******/ 	
+/******/ 	return __webpack_exports__;
+/******/ })()
+;
+});
+//# sourceMappingURL=swa.js.map

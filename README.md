@@ -12,6 +12,8 @@ SenangWebs Animations (SWA) is a lightweight JavaScript library that enables smo
 - Group animations with simultaneous or sequential timing
 - Efficient performance using Intersection Observer API
 - Global configuration options
+- Content stays visible if the script fails to load (no-JS failsafe)
+- Respects `prefers-reduced-motion`
 - Responsive and works on all modern browsers
 
 ## Examples
@@ -66,6 +68,7 @@ document.addEventListener('DOMContentLoaded', function() {
     once: true,
     mirror: false,
     disabled: false, // Set to true to disable animations
+    respectReducedMotion: true, // Auto-disable when the user prefers reduced motion
   });
 });
 ```
@@ -113,25 +116,26 @@ document.addEventListener('DOMContentLoaded', function() {
 
 You can configure animations globally using the following options when calling `SWA.init()`:
 
-- `offset`: Distance (in pixels) from the viewport before triggering the animation (default: 120)
+- `offset`: Distance (in pixels) the element must scroll into view before triggering (default: 120)
 - `duration`: Duration of the animation (in milliseconds) (default: 600)
 - `easing`: Easing function for the animation (default: "ease-out")
 - `once`: If true, the animation only occurs once (default: true)
-- `mirror`: When set to true, the animation repeats when scrolling back up (default: false)
-- `anchorPlacement`: The anchor point of the element for animation start (default: "top-bottom")
+- `mirror`: When set to true, the animation repeats when scrolling back up (default: false). Note: `mirror: true` makes the element repeatable even when `once` is true.
+- `anchorPlacement`: Controls when the animation triggers, as `[element-anchor]-[viewport-anchor]`. The viewport anchor (`bottom`, `center`, `top`) sets the trigger line; the element anchor (`top`, `center`, `bottom`) subtracts the element height from the trigger distance (default: "top-bottom")
 - `disabled`: When set to true, animations are disabled and elements appear in their final state immediately (default: false)
+- `respectReducedMotion`: When true (default) and the user has `prefers-reduced-motion: reduce` set, animations are disabled automatically (equivalent to `disabled: true`)
 
 ### Individual Element Options
 
 You can configure animations for individual elements using the following attributes:
 
 - `data-swa`: Animation type (e.g., "fade-up", "flip-left", "zoom-in", "slide-right", "bounce-in")
-- `data-swa-offset`: Distance (in pixels) from the viewport before triggering the animation
+- `data-swa-offset`: Distance (in pixels) the element must scroll into view before triggering
 - `data-swa-delay`: Delay before starting the animation (in milliseconds)
 - `data-swa-duration`: Duration of the animation (in milliseconds)
 - `data-swa-easing`: Easing function for the animation (e.g., "ease-in-out", "linear")
-- `data-swa-mirror`: When set to "true", the animation repeats when scrolling back up
-- `data-swa-once`: If "true", the animation only occurs once
+- `data-swa-mirror`: When set to "true", the animation repeats when scrolling back up; `"false"` overrides a global `mirror: true`
+- `data-swa-once`: `"false"` makes the element replay every time it enters the viewport; `"true"` plays only once (overrides global config)
 - `data-swa-anchor-placement`: The anchor point of the element for animation start (e.g., "top-center", "center-bottom")
 
 ### Group Animation Options
@@ -172,7 +176,7 @@ SWA.play(element);
 
 ### `stop(selector)`
 
-Stop/reset animations on specific elements to their initial state.
+Stop/reset animations on specific elements to their initial (pre-animation) state. Also cancels any pending animation scheduled by `play()` or a scroll trigger.
 
 ```javascript
 // Stop animation by ID
@@ -191,7 +195,7 @@ SWA.stop(element);
 
 ### `reset(selector)`
 
-Reset animations by playing them and then stopping them immediately, showing elements in their final state.
+Immediately show elements in their final (post-animation) state without playing the animation.
 
 ```javascript
 // Reset element by ID
@@ -207,6 +211,29 @@ SWA.reset('[data-swa]');
 const element = document.getElementById('myElement');
 SWA.reset(element);
 ```
+
+### `refresh()`
+
+Re-scan the DOM for new `[data-swa]` / `[data-swa-group]` elements and start observing them. Useful after dynamically injecting content.
+
+```javascript
+SWA.refresh();
+```
+
+### `destroy()`
+
+Tear down the library: disconnect observers, clear pending timers/animations, remove injected styles, and restore elements to their natural state.
+
+```javascript
+SWA.destroy();
+```
+
+## Behavior Notes
+
+- Elements are hidden with CSS only after SWA initializes (`html.swa-init` class). If the script fails to load or `IntersectionObserver` is unsupported, all content stays visible.
+- With the default `once: true`, elements are unobserved after animating (zero observer overhead afterwards).
+- With `once: false` or `mirror: true`, elements reset when they leave the viewport and replay on re-entry.
+- Users with `prefers-reduced-motion: reduce` get no animations (content is shown immediately).
 
 ## Supported Animations
 

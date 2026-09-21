@@ -1,10 +1,21 @@
 /* SenangWebs Animations CSS */
 
-[data-swa], [data-swa-group] > * {
+/* Only hide elements after JS has initialized (html.swa-init),
+   so content stays visible if the script fails to load or run. */
+html.swa-init [data-swa], html.swa-init [data-swa-group] > * {
     opacity: 0;
     transition-property: transform, opacity;
   }
-  
+
+  @media (prefers-reduced-motion: reduce) {
+    html.swa-init [data-swa], html.swa-init [data-swa-group] > * {
+      opacity: 1;
+      transform: none;
+      transition: none;
+      animation: none !important;
+    }
+  }
+
   /* Fade animations */
   @keyframes fade {
     from { opacity: 0; }
@@ -370,6 +381,6 @@
   }
 
 /* Ensure elements are visible after animation */
-[data-swa-animated="true"], [data-swa-group] > [data-swa-animated="true"] {
+html.swa-init [data-swa][data-swa-animated="true"], html.swa-init [data-swa-group] > [data-swa-animated="true"] {
   opacity: 1;
 }

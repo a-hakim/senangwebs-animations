@@ -1,7 +1,7 @@
 ---
 name: senangwebs-animations
 description: Smooth, customizable viewport-entry animations for HTML elements via Intersection Observer with data attributes or JS API.
-version: 1.1.8
+version: 1.2.1
 package: senangwebs-animations
 ---
 
@@ -43,11 +43,22 @@ Start in `C:\wamp64\www\sw-libraries\senangwebs-animations`. Read `README.md`, `
 ## JavaScript API
 
 ```js
-SWA.init({ offset, duration, easing, once, mirror, anchorPlacement, disabled })
-SWA.play(selector | element)
-SWA.stop(selector | element)
-SWA.reset(selector | element)
+SWA.init({ offset, duration, easing, once, mirror, anchorPlacement, disabled, respectReducedMotion })
+SWA.play(selector | element | NodeList)     // trigger animation (works while disabled)
+SWA.stop(selector | element | NodeList)     // reset to initial hidden state, cancels pending rAF/timers
+SWA.reset(selector | element | NodeList)    // show final state immediately, no animation
+SWA.refresh()                               // re-scan DOM for new [data-swa] elements
+SWA.destroy()                               // disconnect observers, clear timers/styles
 ```
+
+## Behavior Notes (v1.2.0)
+
+- Elements are hidden via `html.swa-init [data-swa]` only after JS init; content stays visible if the script fails
+- `prefers-reduced-motion: reduce` auto-disables animations (CSS `!important` fallback + JS `disabled`)
+- `mirror: true` or `once: false` makes elements repeatable (reset on viewport exit, replay on re-entry)
+- `once: true` elements are `unobserve`d after triggering (observer no longer tracks them)
+- `anchorPlacement` maps to IO `rootMargin`: viewport anchor `bottom` uses offset, `center`/`top` scale by viewport height; element anchor `center`/`bottom` subtract element height
+- Same animationName re-assignment forces a reflow restart, so replays actually restart
 
 ## Focus Areas
 
@@ -56,6 +67,13 @@ SWA.reset(selector | element)
 - Group sequence timing, interval accumulation, child-level overrides
 - `disabled` mode: elements render in final state instantly
 - `play()` works even when globally disabled
+- Overflow counter (`data-swa-caused-overflow` bookkeeping) must never drift negative
+
+## Testing
+
+Tests live in `tests/` (node:test + jsdom, fake IntersectionObserver in `tests/helpers/env.js`).
+Run `npm test`. When changing trigger/replay/overflow logic, add a test mirroring the
+observer `trigger`/`flushRAF`/`advanceTime` pattern in `tests/swa.test.js`.
 
 ## Implementation Guidance
 
@@ -67,7 +85,7 @@ SWA.reset(selector | element)
 ## Validation
 
 ```bash
-npm run build   # required after changes
-npm test        # when available
+npm run build   # required after changes (outputs swa.js dev + swa.min.js prod, both with sourcemaps)
+npm test        # node --test tests/ — must pass before release
 npm run dev     # only for manual browser verification
 ```
