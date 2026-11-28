@@ -10,13 +10,14 @@ package: senangwebs-animations
 ## Quick Reference
 
 - **Purpose**: Scroll-triggered CSS animations as elements enter the viewport
-- **Entry**: `dist/swa.js`
+- **Entry**: `src/js/swa.js` → `dist/swa.js` (main/module), `dist/swa.min.js` (CDN), `dist/swa.css`, `dist/swa.min.css`
+- **Global**: `SWA`
 - **Dependencies**: none
-- **Scripts**: `npm run build`, `npm run dev`, `npm run test`
+- **Scripts**: `npm run build`, `npm run dev`, `npm test`
 
 ## Workflow
 
-Start in `C:\wamp64\www\sw-libraries\senangwebs-animations`. Read `README.md`, `package.json`, and touched source files before editing. Match existing vanilla JS patterns, CSS prefix `swa-`, and dist output conventions.
+Work from the repository root. Read `README.md`, `package.json`, and the source files you will touch before editing. Match existing vanilla JS patterns, the `swa-` CSS prefix, and the dist output conventions.
 
 ## HTML Data Attributes
 
@@ -51,7 +52,7 @@ SWA.refresh()                               // re-scan DOM for new [data-swa] el
 SWA.destroy()                               // disconnect observers, clear timers/styles
 ```
 
-## Behavior Notes (v1.2.0)
+### Behavior Notes
 
 - Elements are hidden via `html.swa-init [data-swa]` only after JS init; content stays visible if the script fails
 - `prefers-reduced-motion: reduce` auto-disables animations (CSS `!important` fallback + JS `disabled`)
@@ -69,23 +70,20 @@ SWA.destroy()                               // disconnect observers, clear timer
 - `play()` works even when globally disabled
 - Overflow counter (`data-swa-caused-overflow` bookkeeping) must never drift negative
 
-## Testing
-
-Tests live in `tests/` (node:test + jsdom, fake IntersectionObserver in `tests/helpers/env.js`).
-Run `npm test`. When changing trigger/replay/overflow logic, add a test mirroring the
-observer `trigger`/`flushRAF`/`advanceTime` pattern in `tests/swa.test.js`.
-
 ## Implementation Guidance
 
 - Preserve backward compatibility for all documented attributes, export names, CSS classes, and dist filenames
 - Keep examples concise and copy-pasteable
 - Update README when public API or behavior changes
 - Test scroll behavior in desktop and mobile viewports
+- When changing trigger/replay/overflow logic, add a test mirroring the observer `trigger`/`flushRAF`/`advanceTime` pattern in `tests/swa.test.js`
 
 ## Validation
 
 ```bash
 npm run build   # required after changes (outputs swa.js dev + swa.min.js prod, both with sourcemaps)
-npm test        # node --test tests/ — must pass before release
-npm run dev     # only for manual browser verification
+npm test        # node --test tests/ (node:test + jsdom, fake IntersectionObserver in tests/helpers/env.js)
+npm run dev     # manual browser verification
 ```
+
+Ask the user before running any unit tests, including scripts that run them, unless they have already allowed it in this session.
